@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Advanced vocabulary learning app for CEFR C2, IELTS Band 9, CLB 12 learners">
+  <meta name="theme-color" content="#1B1917">
+  <title>Better Than Very - Advanced Vocabulary</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- Icons -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    }
+    
+    .font-serif {
+      font-family: 'EB Garamond', serif;
+    }
+    
+    .dark {
+      color-scheme: dark;
+    }
+    
+    input::placeholder {
+      color: #A8A29D;
+      opacity: 1;
+    }
+    
+    input:focus {
+      border-color: #A8A29D;
+      outline: none;
+    }
+
+    .preserve-3d {
+      transform-style: preserve-3d;
+    }
+
+    .backface-hidden {
+      backface-visibility: hidden;
+    }
+
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.5s ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React and Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    
+    // Dictionary of common words
+    const COMMON_VERY_ADJECTIVES = [
+      { word: "happy", replacement: "elated", collocations: ["elated by the outcome", "elated at the prospect"], example: "The researcher was elated by the breakthrough in quantum computing applications." },
+      { word: "sad", replacement: "melancholic", collocations: ["melancholic disposition", "melancholic reflection"], example: "The documentary evoked a melancholic reflection on the consequences of environmental degradation." },
+      { word: "angry", replacement: "incensed", collocations: ["incensed by the injustice", "incensed at the audacity"], example: "The shareholders were incensed by the board's failure to address corporate governance issues." },
+      { word: "tired", replacement: "debilitated", collocations: ["debilitated by exhaustion", "debilitated state"], example: "The prolonged litigation left the legal team debilitated and demoralized." },
+      { word: "good", replacement: "exemplary", collocations: ["exemplary performance", "exemplary conduct"], example: "Her exemplary proficiency in simultaneous interpretation earned international recognition." },
+      { word: "bad", replacement: "abysmal", collocations: ["abysmal conditions", "abysmal state of affairs"], example: "The abysmal regulatory framework contributed to systemic financial instability." },
+      { word: "big", replacement: "colossal", collocations: ["colossal undertaking", "colossal implications"], example: "The infrastructure project represents a colossal investment in sustainable urban development." },
+      { word: "small", replacement: "minuscule", collocations: ["minuscule proportion", "minuscule margin"], example: "The discrepancy, though minuscule, had profound implications for the statistical analysis." },
+      { word: "old", replacement: "archaic", collocations: ["archaic legislation", "archaic practices"], example: "The archaic regulatory framework proved inadequate for addressing contemporary digital commerce." },
+      { word: "new", replacement: "unprecedented", collocations: ["unprecedented development", "unprecedented in scope"], example: "The technological convergence heralded unprecedented opportunities for interdisciplinary collaboration." },
+      { word: "hot", replacement: "sweltering", collocations: ["sweltering conditions", "sweltering heat"], example: "The sweltering climate posed significant challenges to agricultural sustainability in the region." },
+      { word: "cold", replacement: "frigid", collocations: ["frigid temperatures", "frigid conditions"], example: "The frigid environment necessitated sophisticated thermal engineering solutions." },
+      { word: "important", replacement: "paramount", collocations: ["paramount importance", "paramount concern"], example: "Maintaining methodological rigor is paramount to ensuring the validity of empirical research." },
+      { word: "interesting", replacement: "compelling", collocations: ["compelling evidence", "compelling narrative"], example: "The ethnographic study presented compelling insights into intercultural communication dynamics." },
+      { word: "difficult", replacement: "formidable", collocations: ["formidable challenge", "formidable obstacle"], example: "Reconciling divergent theoretical frameworks presents a formidable challenge for contemporary scholars." },
+      { word: "easy", replacement: "facile", collocations: ["facile assumption", "facile solution"], example: "Proposing facile solutions to complex socioeconomic inequalities overlooks systemic structural factors." },
+      { word: "beautiful", replacement: "exquisite", collocations: ["exquisite craftsmanship", "exquisite detail"], example: "The manuscript exhibited exquisite calligraphy representative of medieval scriptorial traditions." },
+      { word: "ugly", replacement: "grotesque", collocations: ["grotesque disparity", "grotesque manifestation"], example: "The grotesque socioeconomic disparities underscored the inadequacy of redistributive policies." },
+      { word: "fast", replacement: "expeditious", collocations: ["expeditious manner", "expeditious resolution"], example: "The committee pursued an expeditious resolution to the jurisdictional dispute." },
+      { word: "slow", replacement: "languorous", collocations: ["languorous pace", "languorous progression"], example: "The legislative reform proceeded at a languorous pace despite mounting public pressure." },
+      { word: "smart", replacement: "astute", collocations: ["astute observation", "astute analysis"], example: "Her astute analysis of macroeconomic indicators anticipated the subsequent market correction." },
+      { word: "stupid", replacement: "inane", collocations: ["inane commentary", "inane proposition"], example: "The inane policy recommendations disregarded empirical evidence and theoretical foundations." },
+      { word: "rich", replacement: "affluent", collocations: ["affluent demographic", "affluent in resources"], example: "The affluent metropolitan areas demonstrated disproportionate access to educational resources." },
+      { word: "poor", replacement: "impoverished", collocations: ["impoverished communities", "impoverished circumstances"], example: "The impoverished regions suffered from chronic underinvestment in public infrastructure." },
+      { word: "strong", replacement: "robust", collocations: ["robust framework", "robust evidence"], example: "The study employed robust methodological approaches to minimize confounding variables." },
+      { word: "weak", replacement: "tenuous", collocations: ["tenuous connection", "tenuous argument"], example: "The correlation demonstrated a tenuous relationship between the variables under examination." },
+      { word: "loud", replacement: "cacophonous", collocations: ["cacophonous environment", "cacophonous discord"], example: "The cacophonous parliamentary debate reflected fundamental ideological divisions." },
+      { word: "quiet", replacement: "subdued", collocations: ["subdued atmosphere", "subdued response"], example: "The market exhibited a subdued response to the central bank's monetary policy announcement." },
+      { word: "clean", replacement: "immaculate", collocations: ["immaculate condition", "immaculate precision"], example: "The laboratory maintained immaculate standards compliant with international protocols." },
+      { word: "dirty", replacement: "squalid", collocations: ["squalid conditions", "squalid environment"], example: "The investigative report exposed squalid working conditions in unregulated industrial facilities." },
+      { word: "bright", replacement: "luminous", collocations: ["luminous career", "luminous intellect"], example: "The physicist's luminous contributions to theoretical models revolutionized contemporary understanding." },
+      { word: "dark", replacement: "opaque", collocations: ["opaque methodology", "opaque processes"], example: "The opaque decision-making processes undermined stakeholder confidence in institutional governance." },
+      { word: "expensive", replacement: "exorbitant", collocations: ["exorbitant costs", "exorbitant fees"], example: "The exorbitant litigation costs deterred small enterprises from pursuing legitimate grievances." },
+      { word: "cheap", replacement: "economical", collocations: ["economical alternative", "economical solution"], example: "The research identified economical approaches to implementing renewable energy infrastructure." },
+      { word: "scary", replacement: "harrowing", collocations: ["harrowing ordeal", "harrowing account"], example: "The documentary presented a harrowing account of humanitarian crises in conflict zones." },
+      { word: "brave", replacement: "valiant", collocations: ["valiant effort", "valiant attempt"], example: "Despite overwhelming obstacles, the organization maintained valiant efforts to safeguard democratic institutions." },
+      { word: "funny", replacement: "sardonic", collocations: ["sardonic wit", "sardonic commentary"], example: "The author's sardonic observations illuminated societal contradictions with intellectual precision." },
+      { word: "serious", replacement: "grave", collocations: ["grave implications", "grave concern"], example: "The audit revealed grave deficiencies in fiduciary oversight and accountability mechanisms." },
+      { word: "hungry", replacement: "ravenous", collocations: ["ravenous appetite", "ravenous demand"], example: "Emerging markets demonstrated ravenous demand for technological innovation and infrastructure development." },
+      { word: "thirsty", replacement: "parched", collocations: ["parched for knowledge", "parched landscape"], example: "The academic community remained parched for substantive discourse on epistemological foundations." },
+      { word: "busy", replacement: "inundated", collocations: ["inundated with requests", "inundated by demands"], example: "The regulatory authority was inundated with submissions following the consultation period." },
+      { word: "lazy", replacement: "indolent", collocations: ["indolent approach", "indolent attitude"], example: "The committee criticized the indolent implementation of previously mandated reforms." },
+      { word: "careful", replacement: "meticulous", collocations: ["meticulous attention", "meticulous analysis"], example: "The forensic examination required meticulous documentation of evidentiary materials." },
+      { word: "careless", replacement: "negligent", collocations: ["negligent conduct", "negligent oversight"], example: "The audit identified negligent compliance with established regulatory protocols." },
+      { word: "friendly", replacement: "affable", collocations: ["affable demeanor", "affable disposition"], example: "The ambassador's affable diplomacy facilitated constructive multilateral negotiations." },
+      { word: "mean", replacement: "malicious", collocations: ["malicious intent", "malicious conduct"], example: "The investigation uncovered malicious dissemination of disinformation through coordinated networks." },
+      { word: "polite", replacement: "courteous", collocations: ["courteous engagement", "courteous discourse"], example: "The symposium maintained courteous academic discourse despite theoretical disagreements." },
+      { word: "rude", replacement: "brusque", collocations: ["brusque manner", "brusque dismissal"], example: "The official's brusque response to legitimate inquiries undermined public trust." },
+      { word: "comfortable", replacement: "commodious", collocations: ["commodious arrangement", "commodious environment"], example: "The conference facility provided commodious spaces conducive to collaborative deliberation." },
+      { word: "uncomfortable", replacement: "disconcerting", collocations: ["disconcerting revelation", "disconcerting trend"], example: "The research unveiled disconcerting disparities in healthcare access across demographic cohorts." }
+    ];
+
+    // Icon components using createElement for Lucide
+    const Icon = ({ name, size = 20, ...props }) => {
+      const ref = React.useRef(null);
+      React.useEffect(() => {
+        if (ref.current && window.lucide) {
+          const icon = window.lucide.icons[name];
+          if (icon) {
+            ref.current.innerHTML = icon.toSvg({ width: size, height: size, ...props });
+          }
+        }
+      }, [name, size]);
+      return React.createElement('span', { ref, style: { display: 'inline-flex', alignItems: 'center' } });
+    };
+
+    const Moon = (props) => React.createElement(Icon, { name: 'Moon', ...props });
+    const Sun = (props) => React.createElement(Icon, { name: 'Sun', ...props });
+    const RefreshCw = (props) => React.createElement(Icon, { name: 'RefreshCw', ...props });
+    const Search = (props) => React.createElement(Icon, { name: 'Search', ...props });
+    const Volume2 = (props) => React.createElement(Icon, { name: 'Volume2', ...props });
+    const BookOpen = (props) => React.createElement(Icon, { name: 'BookOpen', ...props });
+    const ChevronLeft = (props) => React.createElement(Icon, { name: 'ChevronLeft', ...props });
+    const ChevronRight = (props) => React.createElement(Icon, { name: 'ChevronRight', ...props });
+
+    const useTheme = () => {
+      const [isDark, setIsDark] = useState(true);
+      useEffect(() => {
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+          setIsDark(false);
+        }
+      }, []);
+      useEffect(() => {
+        document.documentElement.classList.toggle('dark', isDark);
+      }, [isDark]);
+      return { isDark, setIsDark };
+    };
+
+    const TypewriterText = ({ text, className = "", onStart }) => {
+      const [displayText, setDisplayText] = useState('');
+      const [currentIndex, setCurrentIndex] = useState(0);
+
+      useEffect(() => {
+        if (currentIndex === 0 && text && onStart) {
+          onStart();
+        }
+        if (currentIndex < text.length) {
+          const timeout = setTimeout(() => {
+            setDisplayText(prev => prev + text[currentIndex]);
+            setCurrentIndex(prev => prev + 1);
+          }, 50);
+          return () => clearTimeout(timeout);
+        }
+      }, [currentIndex, text, onStart]);
+
+      useEffect(() => {
+        setDisplayText('');
+        setCurrentIndex(0);
+      }, [text]);
+
+      return <span className={className}>{displayText}</span>;
+    };
+
+    const App = () => {
+      const [adjective, setAdjective] = useState('');
+      const [suggestion, setSuggestion] = useState('');
+      const [collocations, setCollocations] = useState([]);
+      const [exampleSentence, setExampleSentence] = useState('');
+      const [isLoading, setIsLoading] = useState(false);
+      const [fade, setFade] = useState(false);
+      const [previousSuggestions, setPreviousSuggestions] = useState([]);
+      const [error, setError] = useState(false);
+      const [isTyping, setIsTyping] = useState(false);
+      const [showFlashcard, setShowFlashcard] = useState(false);
+      const [currentFlashcardIndex, setCurrentFlashcardIndex] = useState(0);
+      const [flashcardFlipped, setFlashcardFlipped] = useState(false);
+      const { isDark, setIsDark } = useTheme();
+
+      // Initialize Lucide icons when component mounts
+      useEffect(() => {
+        // Icons are now handled by the Icon component
+      }, []);
+
+      const getSuggestion = async (refresh = false) => {
+        if (!adjective.trim() || isLoading) return;
+        setIsLoading(true);
+        setFade(true);
+        setError(false);
+
+        try {
+          const lowerAdjective = adjective.toLowerCase().trim();
+          const existingWord = COMMON_VERY_ADJECTIVES.find(w => w.word === lowerAdjective);
+          
+          if (existingWord && !refresh) {
+            setSuggestion(existingWord.replacement);
+            setCollocations(existingWord.collocations);
+            setExampleSentence(existingWord.example);
+            setPreviousSuggestions([existingWord.replacement]);
+          } else {
+            // Fallback for words not in dictionary - show message
+            setError(true);
+            setSuggestion('');
+            setCollocations([]);
+            setExampleSentence('');
+          }
+        } catch (error) {
+          console.error('Error:', error);
+          setError(true);
+          setSuggestion('');
+          setCollocations([]);
+          setExampleSentence('');
+        } finally {
+          setIsLoading(false);
+          setFade(false);
+        }
+      };
+
+      const handleInputChange = (e) => {
+        setAdjective(e.target.value);
+        setSuggestion('');
+        setCollocations([]);
+        setExampleSentence('');
+        setPreviousSuggestions([]);
+        setError(false);
+        setIsTyping(false);
+      };
+
+      const handleKeyPress = (e) => {
+        if (e.key === 'Enter') {
+          getSuggestion();
+        }
+      };
+
+      const handleRefresh = () => {
+        if (suggestion && !isLoading) {
+          setIsTyping(false);
+          getSuggestion(true);
+        }
+      };
+
+      const speakWord = (word) => {
+        if ('speechSynthesis' in window) {
+          const utterance = new SpeechSynthesisUtterance(word);
+          utterance.rate = 0.8;
+          utterance.lang = 'en-US';
+          window.speechSynthesis.speak(utterance);
+        }
+      };
+
+      const openFlashcardView = () => {
+        setShowFlashcard(true);
+        setCurrentFlashcardIndex(0);
+        setFlashcardFlipped(false);
+      };
+
+      const nextFlashcard = () => {
+        if (currentFlashcardIndex < COMMON_VERY_ADJECTIVES.length - 1) {
+          setCurrentFlashcardIndex(prev => prev + 1);
+          setFlashcardFlipped(false);
+        }
+      };
+
+      const prevFlashcard = () => {
+        if (currentFlashcardIndex > 0) {
+          setCurrentFlashcardIndex(prev => prev - 1);
+          setFlashcardFlipped(false);
+        }
+      };
+
+      const currentCard = COMMON_VERY_ADJECTIVES[currentFlashcardIndex];
+
+      return (
+        <div 
+          className="min-h-screen transition-colors duration-300"
+          style={{ 
+            backgroundColor: isDark ? '#1B1917' : '#FAFAF9',
+            color: isDark ? '#ffffff' : '#1B1917'
+          }}
+        >
+          <header className="absolute top-0 left-0 right-0 flex justify-between items-center p-6">
+            <h1 
+              className="text-2xl font-serif italic font-light"
+              style={{ color: '#A8A29D' }}
+            >
+              Better than very
+            </h1>
+            <div className="flex gap-2">
+              <button
+                onClick={openFlashcardView}
+                className={`p-2 rounded-full transition-colors ${
+                  isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
+                }`}
+                aria-label="Open flashcards"
+              >
+                <BookOpen size={20} />
+              </button>
+              <button
+                onClick={() => setIsDark(!isDark)}
+                className={`p-2 rounded-full transition-colors ${
+                  isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
+                }`}
+                aria-label="Toggle theme"
+              >
+                {isDark ? <Sun size={20} /> : <Moon size={20} />}
+              </button>
+            </div>
+          </header>
+
+          {!showFlashcard ? (
+            <main className="min-h-screen flex items-center justify-center">
+              <div className="w-full max-w-2xl px-6 space-y-8">
+                <div 
+                  className={`flex justify-center transition-transform duration-500 ease-out ${
+                    isTyping ? '-translate-y-4' : 'translate-y-0'
+                  }`}
+                >
+                  <div className="flex items-baseline gap-4 text-4xl font-serif">
+                    <span>Very</span>
+                    <div className="relative flex items-baseline gap-2">
+                      <input
+                        type="text"
+                        value={adjective}
+                        onChange={handleInputChange}
+                        onKeyPress={handleKeyPress}
+                        onBlur={() => adjective && !suggestion && getSuggestion()}
+                        placeholder="happy"
+                        className="border-b transition-colors duration-300 bg-transparent outline-none text-center text-4xl font-serif pb-3"
+                        style={{
+                          borderColor: '#A8A29D',
+                          color: isDark ? '#ffffff' : '#1B1917',
+                          width: '16rem',
+                          borderBottomWidth: '1px'
+                        }}
+                      />
+                      <button
+                        onClick={() => adjective && getSuggestion()}
+                        className={`p-2 transition-colors relative top-1 ${!adjective ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        style={{ color: '#A8A29D' }}
+                        disabled={!adjective}
+                        aria-label="Search for alternative"
+                      >
+                        <Search size={20} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {suggestion && (
+                  <div className={`transition-opacity duration-300 ${fade ? 'opacity-0' : 'opacity-100'}`}>
+                    <div className="flex flex-col items-center space-y-6">
+                      <div className="flex items-center gap-3">
+                        <div className="text-6xl font-serif">
+                          "<TypewriterText text={suggestion} onStart={() => setIsTyping(true)} />"
+                        </div>
+                        <button
+                          onClick={() => speakWord(suggestion)}
+                          className={`p-2 rounded-full transition-colors ${
+                            isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
+                          }`}
+                          aria-label="Pronounce word"
+                        >
+                          <Volume2 size={20} />
+                        </button>
+                        <button
+                          onClick={handleRefresh}
+                          disabled={isLoading}
+                          className={`p-2 rounded-full transition-all duration-300 ${
+                            isDark ? 'hover:bg-gray-800 disabled:opacity-50' : 'hover:bg-gray-100 disabled:opacity-50'
+                          } ${isLoading ? 'animate-spin' : ''}`}
+                          aria-label="Get another suggestion"
+                        >
+                          <RefreshCw size={16} />
+                        </button>
+                      </div>
+
+                      {collocations.length > 0 && (
+                        <div className="text-center space-y-2">
+                          <div className="text-sm uppercase tracking-wider" style={{ color: '#A8A29D' }}>
+                            Common Collocations
+                          </div>
+                          <div className="flex gap-4 justify-center flex-wrap">
+                            {collocations.map((colloc, idx) => (
+                              <div
+                                key={idx}
+                                className="px-4 py-2 rounded-full text-sm"
+                                style={{
+                                  backgroundColor: isDark ? '#292524' : '#E7E5E4',
+                                  color: isDark ? '#ffffff' : '#1B1917'
+                                }}
+                              >
+                                {colloc}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {exampleSentence && (
+                        <div className="text-center max-w-xl space-y-2">
+                          <div className="text-sm uppercase tracking-wider" style={{ color: '#A8A29D' }}>
+                            Example
+                          </div>
+                          <div className="text-lg italic font-serif" style={{ color: isDark ? '#D6D3D1' : '#44403C' }}>
+                            "{exampleSentence}"
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {error && (
+                  <div className="flex justify-center animate-shake">
+                    <div className="text-2xl font-serif text-center" style={{ color: '#EF4444' }}>
+                      Word not in dictionary. Try one of the 50 common words or use flashcards to explore!
+                    </div>
+                  </div>
+                )}
+              </div>
+            </main>
+          ) : (
+            <main className="min-h-screen flex items-center justify-center p-6">
+              <div className="w-full max-w-2xl">
+                <div className="mb-8 flex justify-between items-center">
+                  <button
+                    onClick={() => setShowFlashcard(false)}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                      isDark ? 'bg-gray-800 hover:bg-gray-700' : 'bg-gray-200 hover:bg-gray-300'
+                    }`}
+                  >
+                    ← Back
+                  </button>
+                  <div className="text-sm" style={{ color: '#A8A29D' }}>
+                    {currentFlashcardIndex + 1} / {COMMON_VERY_ADJECTIVES.length}
+                  </div>
+                </div>
+
+                <div 
+                  className={`relative w-full h-96 cursor-pointer transition-transform duration-500 preserve-3d ${
+                    flashcardFlipped ? 'rotate-y-180' : ''
+                  }`}
+                  onClick={() => setFlashcardFlipped(!flashcardFlipped)}
+                  style={{ transformStyle: 'preserve-3d' }}
+                >
+                  <div 
+                    className="absolute w-full h-full rounded-2xl shadow-xl flex flex-col items-center justify-center p-8 backface-hidden"
+                    style={{
+                      backgroundColor: isDark ? '#292524' : '#FFFFFF',
+                      backfaceVisibility: 'hidden'
+                    }}
+                  >
+                    <div className="text-5xl font-serif mb-4">very {currentCard.word}</div>
+                    <div className="text-sm mt-4" style={{ color: '#A8A29D' }}>
+                      Click to reveal
+                    </div>
+                  </div>
+
+                  <div 
+                    className="absolute w-full h-full rounded-2xl shadow-xl flex flex-col items-center justify-center p-8 backface-hidden rotate-y-180"
+                    style={{
+                      backgroundColor: isDark ? '#292524' : '#FFFFFF',
+                      backfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg)'
+                    }}
+                  >
+                    <div className="space-y-6 w-full">
+                      <div className="flex items-center justify-center gap-3">
+                        <div className="text-5xl font-serif">{currentCard.replacement}</div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            speakWord(currentCard.replacement);
+                          }}
+                          className={`p-2 rounded-full transition-colors ${
+                            isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-100'
+                          }`}
+                        >
+                          <Volume2 size={20} />
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="text-xs uppercase tracking-wider text-center" style={{ color: '#A8A29D' }}>
+                          Collocations
+                        </div>
+                        <div className="flex gap-2 justify-center flex-wrap">
+                          {currentCard.collocations.map((colloc, idx) => (
+                            <div
+                              key={idx}
+                              className="px-3 py-1 rounded-full text-xs"
+                              style={{
+                                backgroundColor: isDark ? '#1B1917' : '#E7E5E4',
+                                color: isDark ? '#A8A29D' : '#44403C'
+                              }}
+                            >
+                              {colloc}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="text-center text-sm italic" style={{ color: isDark ? '#D6D3D1' : '#57534E' }}>
+                        "{currentCard.example}"
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-8 flex justify-between">
+                  <button
+                    onClick={prevFlashcard}
+                    disabled={currentFlashcardIndex === 0}
+                    className={`p-3 rounded-full transition-colors ${
+                      currentFlashcardIndex === 0 
+                        ? 'opacity-30 cursor-not-allowed' 
+                        : isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'
+                    }`}
+                  >
+                    <ChevronLeft size={24} />
+                  </button>
+                  <button
+                    onClick={nextFlashcard}
+                    disabled={currentFlashcardIndex === COMMON_VERY_ADJECTIVES.length - 1}
+                    className={`p-3 rounded-full transition-colors ${
+                      currentFlashcardIndex === COMMON_VERY_ADJECTIVES.length - 1
+                        ? 'opacity-30 cursor-not-allowed' 
+                        : isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'
+                    }`}
+                  >
+                    <ChevronRight size={24} />
+                  </button>
+                </div>
+              </div>
+            </main>
+          )}
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js')
+          .then(reg => console.log('Service Worker registered'))
+          .catch(err => console.log('Service Worker registration failed'));
+      });
+    }
+  </script>
+</body>
+</html>
